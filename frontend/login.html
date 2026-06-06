@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login | Placement Portal</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #eef2ff; margin: 0; color: #111827; }
+        .container { max-width: 500px; margin: 60px auto; padding: 24px; background: #fff; border-radius:16px; box-shadow:0 20px 50px rgba(15,23,42,.08); }
+        h1 { margin-top: 0; }
+        label { display:block; margin-top:18px; font-weight:600; }
+        input, select, button { width:100%; padding:12px 14px; margin-top:8px; border:1px solid #d1d5db; border-radius:10px; }
+        button { background:#4338ca; color:#fff; cursor:pointer; border:none; margin-top:22px; }
+        .message { margin-top:16px; font-size:.95rem; }
+        .footer { margin-top:20px; color:#6b7280; }
+        a { color:#4338ca; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Login</h1>
+        <form id="loginForm">
+            <label for="role">Portal</label>
+            <select id="role" name="role">
+                <option value="student">Student</option>
+                <option value="admin">Admin</option>
+            </select>
+            <label for="identifier">Email / Username</label>
+            <input id="identifier" name="identifier" type="text" required placeholder="Email for students, username for admin" />
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" required placeholder="Enter password" />
+            <button type="submit">Login</button>
+        </form>
+        <p class="message" id="status"></p>
+        <p class="footer">Need an account? <a href="signup.html">Sign up as student</a>.</p>
+        <p class="footer">Admin? <a href="admin-signup.html">Register here</a>.</p>
+        <p class="footer"><a href="home.html">Back to home</a></p>
+    </div>
+    <script>
+        const API_BASE = 'http://localhost:5000';
+        const loginForm = document.getElementById('loginForm');
+        const status = document.getElementById('status');
+
+        loginForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            status.textContent = 'Processing...';
+            status.style.color = '#1f2937';
+            
+            const role = event.target.role.value;
+            const identifier = event.target.identifier.value.trim();
+            const password = event.target.password.value;
+
+            const url = role === 'admin' ? `${API_BASE}/api/admin/adminlogin` : `${API_BASE}/api/student/login`;
+            const payload = role === 'admin'
+                ? { username: identifier, password }
+                : { email: identifier, password };
+
+            try {
+                console.log('Login attempt:', { role, url, payload: { ...payload, password: '***' } });
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                console.log('Response status:', response.status);
+                const data = await response.json();
+                console.log('Response:', data);
+                
+                if (!response.ok) {
+                    status.textContent = data.message || data.error || `Error: ${response.status}`;
+                    status.style.color = '#b91c1c';
+                    return;
+                }
+
+                localStorage.setItem('placement_portal_token', data.token);
+                localStorage.setItem('placement_portal_role', role);
+                localStorage.setItem('placement_portal_userId', data[role]?.id || (data.student?.id || data.admin?.id));
+
+                window.location.href = role === 'admin' ? 'admin-dashboard.html' : 'student-dashboard.html';
+            } catch (error) {
+                console.error('Login error:', error);
+                status.textContent = `Error: ${error.message}. Make sure the backend is running at ${API_BASE}`;
+                status.style.color = '#b91c1c';
+            }
+        });
+    </script>
+</body>
+</html>

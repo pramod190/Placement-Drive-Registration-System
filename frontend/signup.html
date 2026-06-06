@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Student Signup | Placement Portal</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f8fafc; margin: 0; color: #111827; }
+        .container { max-width: 520px; margin: 60px auto; padding: 30px; background: #fff; border-radius:16px; box-shadow:0 20px 50px rgba(15,23,42,.08); }
+        h1 { margin-top: 0; }
+        label { display:block; margin-top:16px; font-weight:600; }
+        input, button { width:100%; padding:12px 14px; border:1px solid #d1d5db; border-radius:10px; margin-top:8px; }
+        button { background:#2563eb; color:#fff; border:none; cursor:pointer; margin-top:22px; }
+        .footer { margin-top:18px; color:#6b7280; }
+        a { color:#2563eb; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Student Signup</h1>
+        <form id="signupForm">
+            <label for="name">Name</label>
+            <input id="name" name="name" type="text" required placeholder="Your full name" />
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" required placeholder="you@example.com" />
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" required placeholder="Create a password" />
+            <label for="branch">Branch</label>
+            <input id="branch" name="branch" type="text" required placeholder="Computer Science, ECE, etc." />
+            <label for="cgpa">CGPA</label>
+            <input id="cgpa" name="cgpa" type="number" step="0.01" min="0" max="10" required placeholder="7.5" />
+            <button type="submit">Create Account</button>
+        </form>
+        <p class="message" id="status"></p>
+        <p class="footer">Already registered? <a href="login.html">Login here</a>.</p>
+        <p class="footer"><a href="home.html">Back to home</a></p>
+    </div>
+    <script>
+        const API_BASE = 'http://localhost:5000';
+        const signupForm = document.getElementById('signupForm');
+        const status = document.getElementById('status');
+
+        signupForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            status.textContent = 'Processing...';
+            status.style.color = '#1f2937';
+            
+            const formData = new FormData(event.target);
+            const payload = {
+                name: formData.get('name').trim(),
+                email: formData.get('email').trim(),
+                password: formData.get('password'),
+                branch: formData.get('branch').trim(),
+                cgpa: parseFloat(formData.get('cgpa'))
+            };
+
+            try {
+                console.log('Signup attempt:', payload);
+                const response = await fetch(`${API_BASE}/api/student/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                console.log('Response status:', response.status);
+                const data = await response.json();
+                console.log('Response data:', data);
+                
+                if (!response.ok) {
+                    status.textContent = data.message || data.error || `Error: ${response.status}`;
+                    status.style.color = '#b91c1c';
+                    return;
+                }
+
+                status.textContent = 'Registration successful. Redirecting to login...';
+                status.style.color = '#047857';
+                setTimeout(() => window.location.href = 'login.html', 1200);
+            } catch (error) {
+                console.error('Signup error:', error);
+                status.textContent = `Error: ${error.message}. Make sure the backend is running at ${API_BASE}`;
+                status.style.color = '#b91c1c';
+            }
+        });
+    </script>
+</body>
+</html>

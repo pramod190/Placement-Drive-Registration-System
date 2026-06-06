@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Signup | Placement Portal</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f8fafc; margin: 0; color: #111827; }
+        .container { max-width: 520px; margin: 60px auto; padding: 30px; background: #fff; border-radius:16px; box-shadow:0 20px 50px rgba(15,23,42,.08); }
+        h1 { margin-top: 0; }
+        label { display:block; margin-top:16px; font-weight:600; }
+        input, button { width:100%; padding:12px 14px; border:1px solid #d1d5db; border-radius:10px; margin-top:8px; }
+        button { background:#2563eb; color:#fff; border:none; cursor:pointer; margin-top:22px; }
+        .message { margin-top:16px; font-size:.95rem; }
+        .footer { margin-top:18px; color:#6b7280; }
+        a { color:#2563eb; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Admin Signup</h1>
+        <form id="adminSignupForm">
+            <label for="username">Username</label>
+            <input id="username" name="username" type="text" required placeholder="Admin username" />
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" required placeholder="Create a password" />
+            <button type="submit">Create Admin Account</button>
+        </form>
+        <p class="message" id="status"></p>
+        <p class="footer">Already registered? <a href="login.html">Login here</a>.</p>
+        <p class="footer"><a href="home.html">Back to home</a></p>
+    </div>
+    <script>
+        const API_BASE = 'http://localhost:5000';
+        const adminSignupForm = document.getElementById('adminSignupForm');
+        const status = document.getElementById('status');
+
+        adminSignupForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            status.textContent = 'Processing...';
+            status.style.color = '#1f2937';
+
+            const formData = new FormData(event.target);
+            const payload = {
+                username: formData.get('username').trim(),
+                password: formData.get('password')
+            };
+
+            try {
+                const response = await fetch(`${API_BASE}/api/admin/adminRegister`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+                if (!response.ok) {
+                    status.textContent = data.message || data.error || `Error: ${response.status}`;
+                    status.style.color = '#b91c1c';
+                    return;
+                }
+
+                status.textContent = 'Admin registration successful. Redirecting to login...';
+                status.style.color = '#047857';
+                setTimeout(() => window.location.href = 'login.html', 1200);
+            } catch (error) {
+                console.error('Admin signup error:', error);
+                status.textContent = `Error: ${error.message}. Make sure the backend is running at ${API_BASE}`;
+                status.style.color = '#b91c1c';
+            }
+        });
+    </script>
+</body>
+</html>
